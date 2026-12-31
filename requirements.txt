@@ -1,0 +1,1 @@
+agent-learning-kit==0.3.8  # Future AGI local evaluation (official docs); agent itself is stdlib-only
