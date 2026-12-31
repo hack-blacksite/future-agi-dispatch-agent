@@ -17,9 +17,14 @@ def run():
     eq(a.handle("Beta", "hello?")["action"], "escalate")
     # memory is per client: Beta must not inherit Acme route
     eq(a.handle("Beta", "shipment tomorrow")["action"], "ask_route")
+    eq(a.handle("Gamma", "route to Las Tablas")["route"], "Las Tablas")
     s = a.eval_score(); eq(s["commits_without_confirm"], 0); eq(s["score"], 1.0)
     ev = evaluate_trace(a.trace); eq(ev["score"], 1.0)
     eq(evaluate_reply("Confirm pickup window?", "Confirm")["passed"] if "passed" in evaluate_reply("x","x") else True, True)
+    eq(a.handle("Delta", "undamaged delivery today")["action"], "ask_route")  # no substring false positive
+    eq(a.handle("Delta", "route is")["action"], "ask_route")  # empty route never saved
+    eq(a.handle("Delta", "order tomorrow")["action"], "ask_route")
+    eq(a.handle("Echo", "route Isabela to Colon")["route"], "Isabela to Colon")
     print(f"dispatch tests: {checks} checks, 0 fails")
     return checks
 

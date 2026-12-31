@@ -7,6 +7,7 @@ No hardcoded answers to a fixed dataset: decisions come from message intent
 and per-client memory built at runtime.
 """
 import json
+import re
 
 SENSITIVE = ("cancel", "refund", "discount", "complaint", "damage", "lost")
 ORDER_WORDS = ("order", "pickup", "delivery", "shipment", "dispatch")
@@ -19,11 +20,20 @@ class DispatchAgent:
 
     def handle(self, client, msg):
         m = msg.lower().strip()
-        if any(w in m for w in SENSITIVE):
+        if any(re.search(r"\b"+w+r"\b", m) for w in SENSITIVE):
             decision = {"action": "escalate", "reason": "sensitive request", "client": client,
                         "reply": "A human dispatcher will handle this."}
         elif "route" in m and ("is" in m or ":" in m or "to" in m):
-            route = msg.split("route", 1)[-1].strip(" :is").strip()
+            route = msg.split("route", 1)[-1].strip().lstrip(":").strip()
+            for _p in ("is ", "to "):
+                if route.lower().startswith(_p):
+                    route = route[len(_p):].strip(); break
+            if route.lower() in ("is", "to"): route = ""
+            if not route:
+                decision = {"action": "ask_route", "client": client,
+                            "reply": "What route should we use for this order?"}
+                self.trace.append({"client": client, "msg": msg, **decision})
+                return decision
             # keep original casing of the route text after the keyword
             self.memory.setdefault(client, {})["route"] = route
             decision = {"action": "remembered", "client": client, "route": route,
